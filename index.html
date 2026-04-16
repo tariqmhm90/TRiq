@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Daily Harmony</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --bg-default: #f0f2f5;
+            --card-bg: rgba(255, 255, 255, 0.95);
+        }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: var(--bg-default); 
+            margin: 0; padding: 20px; transition: background 0.5s ease;
+        }
+        .container { 
+            max-width: 550px; margin: 40px auto; 
+            background: var(--card-bg); padding: 30px; 
+            border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .progress-container { width: 100%; background: #eee; height: 8px; border-radius: 4px; margin: 20px 0; }
+        #progress-bar { width: 0%; height: 100%; background: var(--primary); border-radius: 4px; transition: 0.4s; }
+        input, select, textarea { 
+            width: 100%; padding: 12px; margin: 10px 0; 
+            border: 2px solid #e1e1e1; border-radius: 10px; box-sizing: border-box;
+            font-size: 16px; transition: 0.3s;
+        }
+        input:focus { border-color: var(--primary); outline: none; }
+        button { 
+            width: 100%; padding: 12px; background: var(--primary); 
+            color: white; border: none; border-radius: 10px; 
+            font-size: 18px; cursor: pointer; transition: 0.3s; font-weight: bold;
+        }
+        button:hover { opacity: 0.9; transform: translateY(-2px); }
+        .hidden { display: none; }
+        [dir="rtl"] { text-align: right; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="main-app">
+    <select id="langSelect" onchange="updateLanguage()">
+        <option value="en">English</option>
+        <option value="ar">العربية (Arabic)</option>
+        <option value="fr">Français (French)</option>
+        <option value="es">Español (Spanish)</option>
+        </select>
+
+    <div id="signup-section">
+        <h1 id="ui-welcome">Welcome</h1>
+        <p id="ui-sub">Please join the program to start your journey.</p>
+        <input type="text" id="userName" placeholder="Enter Name">
+        <input type="number" id="userAge" placeholder="Enter Age">
+        <button onclick="initiateApp()">Register & Start</button>
+    </div>
+
+    <div id="quiz-section" class="hidden">
+        <div class="progress-container"><div id="progress-bar"></div></div>
+        <h2 id="question-label">Question 1</h2>
+        <p id="question-text" style="font-size: 1.2rem; color: #444;"></p>
+        <textarea id="answer-input" rows="3" placeholder="Write your answer here..."></textarea>
+        <button onclick="handleNext()">Next Question</button>
+    </div>
+
+    <div id="result-section" class="hidden">
+        <h2 id="ui-done">Analysis Complete</h2>
+        <div id="daily-advice" style="padding: 15px; background: #e7f3ff; border-radius: 10px; margin-bottom: 20px;"></div>
+        <textarea id="feedback-input" placeholder="Submit your feedback on this experience..."></textarea>
+        <button onclick="saveAndExit()">Submit Everything</button>
+    </div>
+</div>
+
+<script>
+    // Configuration for the 10 daily questions
+    const questionsBase = [
+        "How are you feeling this morning, [name]?",
+        "What is the biggest challenge you face as a [age] year old today?",
+        "What is one positive thing you want to achieve today?",
+        "Who is someone you are grateful for right now?",
+        "What part of your environment is making you happy today?",
+        "How do you plan to take a break later?",
+        "What is a skill you want to use today?",
+        "What healthy choice will you make for your body?",
+        "What are you looking forward to this evening?",
+        "In one word, how will you describe your mindset for today?"
+    ];
+
+    let currentQ = 0;
+    let userData = { name: '', age: '', answers: [] };
+
+    // Apply Admin background color on load
+    window.onload = () => {
+        const savedColor = localStorage.getItem('globalBgColor');
+        if(savedColor) document.body.style.backgroundColor = savedColor;
+    };
+
+    function updateLanguage() {
+        const lang = document.getElementById('langSelect').value;
+        document.body.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+        // You can add logic here to translate UI text elements
+    }
+
+    function initiateApp() {
+        userData.name = document.getElementById('userName').value;
+        userData.age = document.getElementById('userAge').value;
+        if(!userData.name || !userData.age) return alert("Fields required");
+
+        document.getElementById('signup-section').classList.add('hidden');
+        document.getElementById('quiz-section').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const qText = questionsBase[currentQ].replace("[name]", userData.name).replace("[age]", userData.age);
+        document.getElementById('question-text').innerText = qText;
+        document.getElementById('question-label').innerText = `Step ${currentQ + 1} of 10`;
+        document.getElementById('progress-bar').style.width = ((currentQ + 1) / 10 * 100) + "%";
+    }
+
+    function handleNext() {
+        const ans = document.getElementById('answer-input').value;
+        if(!ans) return alert("Please write something...");
+        
+        userData.answers.push(ans);
+        currentQ++;
+
+        if(currentQ < 10) {
+            document.getElementById('answer-input').value = "";
+            loadQuestion();
+        } else {
+            showFinal();
+        }
+    }
+
+    function showFinal() {
+        document.getElementById('quiz-section').classList.add('hidden');
+        document.getElementById('result-section').classList.remove('hidden');
+        document.getElementById('daily-advice').innerText = `Hello ${userData.name}, based on your age (${userData.age}), we suggest focusing on deep breathing and prioritizing your top goal today. You've got this!`;
+    }
+
+    function saveAndExit() {
+        const feedback = document.getElementById('feedback-input').value;
+        const finalSubmission = {
+            ...userData,
+            feedback: feedback,
+            date: new Date().toLocaleDateString()
+        };
+
+        let storage = JSON.parse(localStorage.getItem('comp_entries')) || [];
+        storage.push(finalSubmission);
+        localStorage.setItem('comp_entries', JSON.stringify(storage));
+        
+        alert("Success! Your entry has been submitted for the competition.");
+        location.reload();
+    }
+</script>
+</body>
+</html>
